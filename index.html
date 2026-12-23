@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  SISTEMA DE ENSINO ADS — VERSÃO DE ESTUDO (standalone)
+  ============================================================
+  Esta é uma versão simplificada e didática do sistema,
+  feita para você subir no GitHub e ESTUDAR o código.
+  Não é o código exato do Space hospedado (aquele tem
+  servidor e banco de dados). Aqui tudo roda no navegador
+  e o progresso fica salvo no localStorage do aparelho.
+
+  Como estudar este arquivo (ordem sugerida):
+  1. Leia o HTML (a estrutura da página)
+  2. Leia o CSS dentro de <style> (o visual + temas)
+  3. Leia o JavaScript no fim (splash, relógio, matérias,
+     progresso salvo, busca e revisão)
+  ============================================================
+-->
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport: faz a página caber no celular sem zoom estranho -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{ ADS } — Sistema de Ensino</title>
+  <meta name="description" content="Sistema pessoal de estudo de Análise e Desenvolvimento de Sistemas: matérias, aulas riscáveis, revisão e progresso salvo.">
+
+  <!-- Fonte do Google (com fallback: se não carregar, usa fonte do sistema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ======================================================
+       1) VARIÁVEIS DE TEMA
+       O tema claro/escuro troca só estas variáveis.
+       O atributo data-theme fica na tag <html>.
+       ====================================================== */
+    :root {
+      --bg: #0b1220;          /* fundo principal (azul blueprint escuro) */
+      --surface: #111a2e;     /* fundo dos cartões */
+      --surface-2: #16223c;   /* fundo de itens internos */
+      --text: #e8eefc;        /* texto principal */
+      --muted: #93a4c4;       /* texto secundário */
+      --accent: #ffb020;      /* destaque (âmbar de build) */
+      --accent-2: #38e1c6;    /* destaque secundário (verde terminal) */
+      --border: #24345a;      /* bordas */
+      --grid: rgba(120, 160, 255, .07); /* grade blueprint */
+      --radius: 16px;
+    }
+    html[data-theme="light"] {
+      --bg: #eef2fb;
+      --surface: #ffffff;
+      --surface-2: #e6ecfa;
+      --text: #12203f;
+      --muted: #55688c;
+      --accent: #d98a00;
+      --accent-2: #0a9b84;
+      --border: #c9d6f2;
+      --grid: rgba(30, 70, 160, .08);
+    }
+
+    /* ======================================================
+       2) BASE
+       box-sizing: border-box evita que padding "estoure"
+       a largura e crie rolagem lateral no celular.
+       ====================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      font-family: "Sora", system-ui, -apple-system, sans-serif;
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        var(--bg);
+      background-size: 28px 28px, 28px 28px, auto;
+      color: var(--text);
+      min-height: 100dvh;
+      transition: background-color .3s, color .3s;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    button { font: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ======================================================
+       3) SPLASH { ADS }
+       Tela de abertura limpa: chaves se fechando, uma frase,
+       linha fina de progresso com porcentagem. ~1,4s, pulável.
+       ====================================================== */
+    #splash {
+      position: fixed; inset: 0; z-index: 50;
+      display: grid; place-items: center;
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        var(--bg);
+      background-size: 28px 28px, 28px 28px, auto;
+      transition: opacity .35s ease;
+    }
+    #splash.saiu { opacity: 0; pointer-events: none; }
+    .splash-box { text-align: center; padding: 24px; width: min(420px, 90vw); }
+    .splash-logo {
+      font-size: clamp(44px, 12vw, 72px);
+      font-weight: 800; letter-spacing: .02em;
+    }
+    .splash-logo .chave { color: var(--accent); display: inline-block; }
+    .splash-logo .chave-esq { animation: fecha-esq .7s ease both; }
+    .splash-logo .chave-dir { animation: fecha-dir .7s ease both; }
+    @keyframes fecha-esq { from { transform: translateX(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes fecha-dir { from { transform: translateX(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .splash-frase { color: var(--muted); margin-top: 10px; font-size: 14px; }
+    .splash-frase .cursor { color: var(--accent-2); animation: pisca 1s steps(1) infinite; }
+    @keyframes pisca { 50% { opacity: 0; } }
+    .splash-barra {
+      height: 3px; border-radius: 99px; margin: 26px auto 10px;
+      background: var(--border); overflow: hidden;
+    }
+    .splash-barra > div { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; }
+    .splash-pct { color: var(--accent); font-size: 13px; }
+    .splash-pular { margin-top: 18px; background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
+
+    /* ======================================================
+       4) TOPO: marca, relógio e botão de tema
+       ====================================================== */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 18px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .marca { font-weight: 800; font-size: 20px; white-space: nowrap; }
+    .marca .chave { color: var(--accent); }
+    .relogio { margin-left: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+    .btn-tema {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); border-radius: 99px; padding: 8px 14px; font-size: 13px;
+      white-space: nowrap;
+    }
+
+    /* ======================================================
+       5) CONTEÚDO
+       ====================================================== */
+    main { width: min(880px, 100%); margin: 0 auto; padding: 22px 16px 64px; }
+    h1 { font-size: clamp(26px, 6vw, 40px); line-height: 1.12; }
+    h1 .destaque { color: var(--accent); }
+    .sub { color: var(--muted); margin-top: 8px; line-height: 1.55; }
+
+    .painel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-top: 20px;
+    }
+    .painel h2 { font-size: 17px; margin-bottom: 6px; }
+    .painel p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+    /* Barra de progresso geral */
+    .progresso-topo { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+    .progresso-barra { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 10px; }
+    .progresso-barra > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s ease; }
+
+    /* Busca */
+    .busca {
+      width: 100%; margin-top: 20px; padding: 14px 16px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 16px;
+    }
+    .busca::placeholder { color: var(--muted); }
+
+    /* Matérias e aulas */
+    .materia { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 14px; overflow: hidden; }
+    .materia-cabeca {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 16px; background: none; border: 0; color: var(--text); text-align: left;
+    }
+    .materia-cabeca .nome { font-weight: 700; flex: 1; min-width: 0; }
+    .materia-cabeca .conta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .materia-cabeca .seta { color: var(--accent); transition: transform .25s; }
+    .materia.aberta .seta { transform: rotate(90deg); }
+    .aulas { display: none; border-top: 1px solid var(--border); }
+    .materia.aberta .aulas { display: block; }
+    .aula {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 16px; border-top: 1px solid var(--border);
+    }
+    .aula:first-child { border-top: 0; }
+    .aula input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent-2); flex: none; }
+    .aula .titulo { flex: 1; min-width: 0; line-height: 1.4; }
+    .aula.feita .titulo { color: var(--muted); text-decoration: line-through; }
+    .btn-revisar {
+      flex: none; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--muted); border-radius: 99px; padding: 6px 11px; font-size: 12px;
+    }
+    .btn-revisar.ativo { color: var(--accent); border-color: var(--accent); }
+
+    .vazio { color: var(--muted); text-align: center; padding: 28px 12px; display: none; }
+    footer { color: var(--muted); font-size: 13px; text-align: center; padding: 0 16px 36px; line-height: 1.6; }
+
+    /* Quem prefere menos movimento no aparelho: splash sem animação */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== SPLASH (some sozinha ou no toque) ===== -->
+  <div id="splash" role="button" aria-label="Pular abertura" tabindex="0">
+    <div class="splash-box">
+      <div class="splash-logo"><span class="chave chave-esq">{</span> ADS <span class="chave chave-dir">}</span></div>
+      <p class="splash-frase mono">&gt; compilando teu futuro<span class="cursor">_</span></p>
+      <div class="splash-barra"><div id="splash-preenchimento"></div></div>
+      <div class="splash-pct mono" id="splash-pct">0%</div>
+      <button class="splash-pular" type="button">toca pra pular</button>
+    </div>
+  </div>
+
+  <!-- ===== TOPO ===== -->
+  <header>
+    <div class="marca"><span class="chave">{</span> ADS <span class="chave">}</span></div>
+    <div class="relogio mono" id="relogio" aria-label="Hora atual">--:--:--</div>
+    <button class="btn-tema" id="btn-tema" type="button">☀️ Claro</button>
+  </header>
+
+  <main>
+    <h1>Teu sistema de estudo de <span class="destaque">ADS</span></h1>
+    <p class="sub">Matérias, aulas riscáveis e revisão. Marca o que já viu: o progresso fica salvo neste aparelho, mesmo fechando a página.</p>
+
+    <!-- Progresso geral -->
+    <section class="painel" aria-label="Progresso geral">
+      <div class="progresso-topo">
+        <strong>Progresso geral</strong>
+        <span class="mono" id="progresso-texto">0 de 0 aulas</span>
+      </div>
+      <div class="progresso-barra"><div id="progresso-preenchimento"></div></div>
+      <p style="margin-top:10px">Meta honesta: júnior forte e empregável em 2027. Um dia de cada vez, 80% código e 20% aula.</p>
+    </section>
+
+    <!-- Fila de revisão -->
+    <section class="painel" aria-label="Fila de revisão">
+      <h2>🔁 Revisão indicada</h2>
+      <p id="revisao-texto">Nenhuma aula na fila. Toca em “revisar” numa aula pra ela aparecer aqui.</p>
+      <div id="revisao-lista"></div>
+    </section>
+
+    <!-- Busca -->
+    <input class="busca" id="busca" type="search" placeholder="Buscar matéria ou aula… (ex.: banco, função, Git)" aria-label="Buscar matéria ou aula">
+
+    <!-- Matérias são montadas pelo JavaScript aqui dentro -->
+    <div id="materias"></div>
+    <p class="vazio" id="vazio">Nada encontrado com essa busca. Tenta outra palavra.</p>
+
+    <!-- Como usar -->
+    <section class="painel" aria-label="Como usar">
+      <h2>▶ Como estudar com esta página</h2>
+      <p>1. Abre a matéria da vez e estuda a aula (no sistema completo ou com o zezinho no chat).<br>
+      2. Faz o exercício escrevendo o código você mesmo.<br>
+      3. Risca a aula aqui e, se ficou dúvida, marca “revisar”.<br>
+      4. Nas férias, estuda também o código desta página: ele foi comentado pra isso.</p>
+    </section>
+  </main>
+
+  <footer>
+    Versão de estudo standalone — progresso salvo só neste navegador (localStorage).<br>
+    UX + IA + ADS: desenha a experiência, usa IA com critério e constrói o sistema.
+  </footer>
+
+  <script>
+    /* ======================================================
+       JAVASCRIPT — o "cérebro" da página
+       Ordem de leitura:
+       A) Tema claro/escuro salvo
+       B) Splash com porcentagem
+       C) Relógio do topo
+       D) Dados das matérias
+       E) Progresso salvo (localStorage)
+       F) Montar a tela + busca + revisão
+       ====================================================== */
+
+    /* ---------- A) TEMA CLARO/ESCURO SALVO ---------- */
+    // localStorage = gavetinha do navegador que guarda dados
+    // mesmo depois de fechar a página. Só guarda texto.
+    const html = document.documentElement;
+    const btnTema = document.getElementById('btn-tema');
+
+    function aplicarTema(tema) {
+      html.dataset.theme = tema;
+      btnTema.textContent = tema === 'dark' ? '☀️ Claro' : '🌙 Escuro';
+      localStorage.setItem('ads-tema', tema); // salva a escolha
+    }
+    // Ao abrir: usa o tema salvo; se não houver, começa no escuro.
+    aplicarTema(localStorage.getItem('ads-tema') || 'dark');
+    btnTema.addEventListener('click', () => {
+      aplicarTema(html.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    /* ---------- B) SPLASH { ADS } ---------- */
+    const splash = document.getElementById('splash');
+    const splashBarra = document.getElementById('splash-preenchimento');
+    const splashPct = document.getElementById('splash-pct');
+    const DURACAO_SPLASH = 1400; // milissegundos (~1,4s)
+    const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let splashEncerrada = false;
+
+    function encerrarSplash() {
+      if (splashEncerrada) return;
+      splashEncerrada = true;
+      splash.classList.add('saiu');
+      setTimeout(() => splash.remove(), 400); // tira do caminho depois do fade
+    }
+
+    if (menosMovimento) {
+      encerrarSplash(); // acessibilidade: sem animação, entra direto
+    } else {
+      const inicio = performance.now();
+      (function animarSplash(agora) {
+        if (splashEncerrada) return;
+        const pct = Math.min(100, Math.round(((agora - inicio) / DURACAO_SPLASH) * 100));
+        splashBarra.style.width = pct + '%';
+        splashPct.textContent = pct + '%';
+        if (pct < 100) requestAnimationFrame(animarSplash);
+        else setTimeout(encerrarSplash, 120);
+      })(inicio);
+    }
+    // Toque/clique/tecla em qualquer lugar da splash pula a abertura.
+    splash.addEventListener('click', encerrarSplash);
+    splash.addEventListener('keydown', encerrarSplash);
+
+    /* ---------- C) RELÓGIO DO TOPO ---------- */
+    const relogio = document.getElementById('relogio');
+    function atualizarRelogio() {
+      relogio.textContent = new Date().toLocaleTimeString('pt-BR');
+    }
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000); // atualiza a cada 1 segundo
+
+    /* ---------- D) DADOS: MATÉRIAS > AULAS ---------- */
+    // Cada matéria tem nome e lista de aulas.
+    // O "id" de cada aula é único: é ele que liga a aula
+    // ao progresso salvo. Não repita ids.
+    const MATERIAS = [
+      { nome: '1. Lógica e primeiros passos', aulas: [
+        ['log-01', 'O que é um programa + variável e console.log'],
+        ['log-02', 'Tipos de dados: texto, número e verdadeiro/falso'],
+        ['log-03', 'Operadores e contas no código'],
+        ['log-04', 'Decisão com if / else'],
+        ['log-05', 'Repetição com for e while'],
+        ['log-06', 'Funções: criar e reutilizar'],
+        ['log-07', 'Listas (arrays) e objetos'],
+      ]},
+      { nome: '2. JavaScript de verdade', aulas: [
+        ['js-01', 'DOM: pegar elementos da página'],
+        ['js-02', 'Eventos: clique, digitação e envio'],
+        ['js-03', 'Métodos de array: map, filter, find'],
+        ['js-04', 'Assíncrono: Promise, async/await e fetch'],
+        ['js-05', 'Módulos e organização de arquivos'],
+        ['js-06', 'Erros: ler, caçar e corrigir (debug)'],
+      ]},
+      { nome: '3. HTML, CSS e interface', aulas: [
+        ['web-01', 'HTML semântico e acessibilidade'],
+        ['web-02', 'CSS: caixa, flexbox e grid'],
+        ['web-03', 'Responsivo de verdade (mobile primeiro)'],
+        ['web-04', 'Formulários e validação'],
+        ['web-05', 'Tema claro/escuro e variáveis CSS'],
+      ]},
+      { nome: '4. TypeScript', aulas: [
+        ['ts-01', 'Por que tipar: tipos básicos'],
+        ['ts-02', 'Interfaces e tipos de objeto'],
+        ['ts-03', 'Funções tipadas e union types'],
+        ['ts-04', 'Generics sem medo'],
+      ]},
+      { nome: '5. React', aulas: [
+        ['react-01', 'Componentes e props'],
+        ['react-02', 'Estado com useState'],
+        ['react-03', 'Efeitos com useEffect'],
+        ['react-04', 'Listas, chaves e formulários'],
+        ['react-05', 'Rotas e organização do projeto'],
+      ]},
+      { nome: '6. Node.js e APIs', aulas: [
+        ['node-01', 'Servidor HTTP e rotas'],
+        ['node-02', 'API REST: GET, POST, PUT, DELETE'],
+        ['node-03', 'JSON, status HTTP e erros'],
+        ['node-04', 'Autenticação e senhas com segurança'],
+        ['node-05', 'Variáveis de ambiente e segredos'],
+      ]},
+      { nome: '7. Banco de dados', aulas: [
+        ['bd-01', 'Tabelas, linhas e colunas'],
+        ['bd-02', 'SELECT, INSERT, UPDATE, DELETE'],
+        ['bd-03', 'Relacionamentos e JOIN'],
+        ['bd-04', 'Modelagem: desenhar antes de criar'],
+        ['bd-05', 'PostgreSQL na prática'],
+      ]},
+      { nome: '8. Fundamentos de ADS', aulas: [
+        ['ads-01', 'Arquitetura de computadores'],
+        ['ads-02', 'Redes e HTTP: como a internet conversa'],
+        ['ads-03', 'Sistemas operacionais e Linux'],
+        ['ads-04', 'Estruturas de dados essenciais'],
+        ['ads-05', 'Programação orientada a objetos'],
+        ['ads-06', 'Engenharia de software e requisitos'],
+        ['ads-07', 'Segurança da informação e LGPD'],
+      ]},
+      { nome: '9. Ferramentas de trabalho', aulas: [
+        ['fer-01', 'Git: commit, branch e histórico'],
+        ['fer-02', 'GitHub: pull request e code review'],
+        ['fer-03', 'Terminal sem medo'],
+        ['fer-04', 'Testes automatizados'],
+        ['fer-05', 'Docker, deploy e cloud básico'],
+        ['fer-06', 'Ágil: Scrum, Kanban e daily'],
+      ]},
+      { nome: '10. IA aplicada', aulas: [
+        ['ia-01', 'Como modelos de IA funcionam (sem mito)'],
+        ['ia-02', 'Prompt com critério e revisão humana'],
+        ['ia-03', 'Usar API de IA num sistema'],
+        ['ia-04', 'Ética, privacidade e limites da IA'],
+      ]},
+      { nome: '11. Carreira e vaga 2027', aulas: [
+        ['car-01', 'Currículo de dev júnior em 1 página'],
+        ['car-02', 'Portfólio clicável com código legível'],
+        ['car-03', 'LinkedIn que recrutador entende'],
+        ['car-04', 'Entrevista: STAR e explicar projeto'],
+        ['car-05', 'Inglês para entrevista'],
+        ['car-06', 'CLT x PJ x freela sem cair em cilada'],
+      ]},
+      { nome: '12. Projeto final integrador', aulas: [
+        ['proj-01', 'Problema, requisitos e protótipo UX'],
+        ['proj-02', 'Front-end do sistema'],
+        ['proj-03', 'Back-end + banco de dados'],
+        ['proj-04', 'Testes, deploy e apresentação'],
+        ['proj-05', 'Case de portfólio do projeto'],
+      ]},
+    ];
+
+    /* ---------- E) PROGRESSO SALVO ---------- */
+    // Guardamos dois conjuntos de ids: aulas feitas e aulas
+    // para revisar. Set = lista sem repetidos. Para salvar,
+    // viramos texto com JSON.stringify; para ler, JSON.parse.
+    function lerConjunto(chave) {
+      try { return new Set(JSON.parse(localStorage.getItem(chave) || '[]')); }
+      catch { return new Set(); } // se algo corromper, começa vazio
+    }
+    const feitas = lerConjunto('ads-aulas-feitas');
+    const revisar = lerConjunto('ads-aulas-revisar');
+    function salvar() {
+      localStorage.setItem('ads-aulas-feitas', JSON.stringify([...feitas]));
+      localStorage.setItem('ads-aulas-revisar', JSON.stringify([...revisar]));
+    }
+
+    /* ---------- F) MONTAR A TELA ---------- */
+    const caixaMaterias = document.getElementById('materias');
+    const tituloPorId = new Map(); // id -> "Matéria — Aula" (para a revisão)
+
+    // Cria o HTML de cada matéria a partir dos dados acima.
+    // (Em vez de escrever 60 aulas na mão no HTML, o JS monta.)
+    MATERIAS.forEach((materia, indice) => {
+      const secao = document.createElement('section');
+      secao.className = 'materia' + (indice === 0 ? ' aberta' : '');
+      secao.dataset.nome = materia.nome.toLowerCase();
+
+      const cabeca = document.createElement('button');
+      cabeca.className = 'materia-cabeca';
+      cabeca.type = 'button';
+      cabeca.innerHTML =
+        '<span class="nome"></span>' +
+        '<span class="conta mono"></span>' +
+        '<span class="seta">›</span>';
+      cabeca.querySelector('.nome').textContent = materia.nome;
+      cabeca.addEventListener('click', () => secao.classList.toggle('aberta'));
+      secao.appendChild(cabeca);
+
+      const lista = document.createElement('div');
+      lista.className = 'aulas';
+
+      materia.aulas.forEach(([id, titulo]) => {
+        tituloPorId.set(id, materia.nome + ' — ' + titulo);
+
+        const linha = document.createElement('div');
+        linha.className = 'aula';
+        linha.dataset.busca = (materia.nome + ' ' + titulo).toLowerCase();
+
+        const caixa = document.createElement('input');
+        caixa.type = 'checkbox';
+        caixa.checked = feitas.has(id);
+        caixa.setAttribute('aria-label', 'Marcar aula como vista: ' + titulo);
+        caixa.addEventListener('change', () => {
+          if (caixa.checked) feitas.add(id); else feitas.delete(id);
+          salvar(); atualizarTela();
+        });
+
+        const rotulo = document.createElement('span');
+        rotulo.className = 'titulo';
+        rotulo.textContent = titulo;
+
+        const btnRevisar = document.createElement('button');
+        btnRevisar.className = 'btn-revisar';
+        btnRevisar.type = 'button';
+        btnRevisar.textContent = 'revisar';
+        btnRevisar.addEventListener('click', () => {
+          if (revisar.has(id)) revisar.delete(id); else revisar.add(id);
+          salvar(); atualizarTela();
+        });
+
+        linha.append(caixa, rotulo, btnRevisar);
+        lista.appendChild(linha);
+
+        // Guarda referências para atualizar visual depois.
+        linha._id = id; linha._caixa = caixa; linha._btn = btnRevisar;
+      });
+
+      secao.appendChild(lista);
+      secao._conta = cabeca.querySelector('.conta');
+      secao._aulas = materia.aulas;
+      caixaMaterias.appendChild(secao);
+    });
+
+    const totalAulas = MATERIAS.reduce((soma, m) => soma + m.aulas.length, 0);
+
+    function atualizarTela() {
+      // Progresso geral
+      const pct = totalAulas ? Math.round((feitas.size / totalAulas) * 100) : 0;
+      document.getElementById('progresso-texto').textContent =
+        feitas.size + ' de ' + totalAulas + ' aulas · ' + pct + '%';
+      document.getElementById('progresso-preenchimento').style.width = pct + '%';
+
+      // Contagem por matéria + visual de cada aula
+      document.querySelectorAll('.materia').forEach((secao) => {
+        const feitasNaMateria = secao._aulas.filter(([id]) => feitas.has(id)).length;
+        secao._conta.textContent = feitasNaMateria + '/' + secao._aulas.length;
+      });
+      document.querySelectorAll('.aula').forEach((linha) => {
+        linha.classList.toggle('feita', feitas.has(linha._id));
+        linha._caixa.checked = feitas.has(linha._id);
+        linha._btn.classList.toggle('ativo', revisar.has(linha._id));
+        linha._btn.textContent = revisar.has(linha._id) ? 'na revisão ✓' : 'revisar';
+      });
+
+      // Fila de revisão
+      const listaRevisao = document.getElementById('revisao-lista');
+      const textoRevisao = document.getElementById('revisao-texto');
+      listaRevisao.innerHTML = '';
+      if (revisar.size === 0) {
+        textoRevisao.textContent = 'Nenhuma aula na fila. Toca em “revisar” numa aula pra ela aparecer aqui.';
+      } else {
+        textoRevisao.textContent = revisar.size + ' aula(s) esperando revisão. Revisa em 1 dia, depois em 7, depois em 30.';
+        revisar.forEach((id) => {
+          const item = document.createElement('p');
+          item.textContent = '• ' + (tituloPorId.get(id) || id);
+          item.style.marginTop = '6px';
+          listaRevisao.appendChild(item);
+        });
+      }
+    }
+    atualizarTela();
+
+    /* ---------- BUSCA SIMPLES ---------- */
+    // Filtra matérias/aulas pelo texto digitado (sem acento
+    // não é tratado aqui de propósito: exercício pra você!).
+    const campoBusca = document.getElementById('busca');
+    campoBusca.addEventListener('input', () => {
+      const termo = campoBusca.value.trim().toLowerCase();
+      let achouAlgo = false;
+      document.querySelectorAll('.materia').forEach((secao) => {
+        let achouNaMateria = false;
+        secao.querySelectorAll('.aula').forEach((linha) => {
+          const combina = !termo || linha.dataset.busca.includes(termo);
+          linha.style.display = combina ? '' : 'none';
+          if (combina) achouNaMateria = true;
+        });
+        secao.style.display = achouNaMateria ? '' : 'none';
+        if (termo && achouNaMateria) secao.classList.add('aberta');
+        if (achouNaMateria) achouAlgo = true;
+      });
+      document.getElementById('vazio').style.display = achouAlgo ? 'none' : 'block';
+    });
+  </script>
+</body>
+</html>

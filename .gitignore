@@ -1,0 +1,17 @@
+# Arquivos que o Git deve ignorar (não subir para o GitHub)
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Dependências e builds (se um dia entrar Node aqui)
+node_modules/
+dist/
+
+# Segredos NUNCA vão para o GitHub
+.env
+*.key

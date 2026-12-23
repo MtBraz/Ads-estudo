@@ -1,0 +1,32 @@
+SISTEMA DE ENSINO ADS — VERSÃO DE ESTUDO
+========================================
+
+O que é: versão standalone (um HTML só) do teu sistema de
+estudo, pra subir no GitHub e estudar o código nas férias.
+Não é o código exato do sistema hospedado completo.
+O progresso fica salvo no navegador onde você abrir.
+
+SUBIR NO GITHUB (cliques):
+1. github.com > login > botão + > New repository
+2. Nome: sistema-ensino-ads > Create repository
+   (não marque "Add a README file")
+3. Clique em "uploading an existing file"
+   (ou Add file > Upload files)
+4. Arraste: index.html, README.md, LEIA-ME.txt,
+   .gitignore e a pasta exercicios
+5. Botão verde "Commit changes". Pronto!
+
+SITE NO AR (GitHub Pages, grátis):
+Settings > Pages > Branch: main, pasta / (root) > Save.
+Espera 1-2 min: o link aparece na mesma tela.
+Abre no celular e salva na tela inicial.
+
+ESTUDAR NAS FÉRIAS (ordem):
+1. exercicios/aula-01.js  (variável e console.log)
+2. exercicios/aula-02.js  (tipos, operadores, if/else)
+3. index.html: primeiro o HTML, depois o CSS,
+   depois o JavaScript (seções A até F, comentadas)
+Detalhe completo no README.md.
+
+Rodar exercício: node exercicios/aula-01.js
+ou cola o código no console do navegador (F12).
