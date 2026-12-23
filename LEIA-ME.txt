@@ -1,32 +1,18 @@
-SISTEMA DE ENSINO ADS — VERSÃO DE ESTUDO
-========================================
+{ ADS } — SISTEMA COMPLETO NO TEU GIT
+=====================================
 
-O que é: versão standalone (um HTML só) do teu sistema de
-estudo, pra subir no GitHub e estudar o código nas férias.
-Não é o código exato do sistema hospedado completo.
-O progresso fica salvo no navegador onde você abrir.
+O que é: o sistema de ensino inteiro em código aberto —
+32 matérias, 267 aulas, grade da faculdade, prática,
+simulados, projetos, candidaturas e carreira.
 
-SUBIR NO GITHUB (cliques):
-1. github.com > login > botão + > New repository
-2. Nome: sistema-ensino-ads > Create repository
-   (não marque "Add a README file")
-3. Clique em "uploading an existing file"
-   (ou Add file > Upload files)
-4. Arraste: index.html, README.md, LEIA-ME.txt,
-   .gitignore e a pasta exercicios
-5. Botão verde "Commit changes". Pronto!
+Para abrir: abre o index.html no navegador. Só isso.
+Progresso fica salvo no navegador onde tu abrir.
 
-SITE NO AR (GitHub Pages, grátis):
-Settings > Pages > Branch: main, pasta / (root) > Save.
-Espera 1-2 min: o link aparece na mesma tela.
-Abre no celular e salva na tela inicial.
+Para estudar o código nas férias, nesta ordem:
+1. index.html
+2. css/estilo.css
+3. js/dados.js (começo)
+4. js/app.js (seção por seção)
+5. exercicios/aula-01.js e aula-02.js
 
-ESTUDAR NAS FÉRIAS (ordem):
-1. exercicios/aula-01.js  (variável e console.log)
-2. exercicios/aula-02.js  (tipos, operadores, if/else)
-3. index.html: primeiro o HTML, depois o CSS,
-   depois o JavaScript (seções A até F, comentadas)
-Detalhe completo no README.md.
-
-Rodar exercício: node exercicios/aula-01.js
-ou cola o código no console do navegador (F12).
+Bora compilar teu futuro.
